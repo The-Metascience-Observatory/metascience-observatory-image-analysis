@@ -1,0 +1,1 @@
+"""Shared image-analysis support."""

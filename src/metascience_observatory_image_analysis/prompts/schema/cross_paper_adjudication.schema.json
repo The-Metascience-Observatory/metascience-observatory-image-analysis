@@ -1,0 +1,66 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "cross-paper image adjudication",
+  "description": "One verdict per matched panel pair between two papers. There is deliberately NO severity field and no way to add a match: the downgrade-only rule is enforced in code (image_corpus.apply_cross_paper_adjudication), not merely by this schema.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "verdicts"],
+  "properties": {
+    "schema_version": {"const": "1.0"},
+    "pair_summary": {
+      "type": "string",
+      "description": "At most two sentences on what these two papers are to each other, if the evidence says. Omit rather than speculate."
+    },
+    "verdicts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["match_index", "verdict", "category", "explanation"],
+        "properties": {
+          "match_index": {
+            "type": "integer",
+            "description": "1-based, exactly as numbered in the prompt. An index outside the supplied range is discarded."
+          },
+          "verdict": {
+            "type": "string",
+            "enum": ["explained", "unexplained", "insufficient_evidence"],
+            "description": "`explained` means an innocuous account of the shared image is supported by the evidence. `unexplained` means you found none -- which is NOT a finding of misconduct. `insufficient_evidence` means you could not tell."
+          },
+          "category": {
+            "type": "string",
+            "enum": [
+              "preprint_or_postprint",
+              "same_group_companion_paper",
+              "shared_atlas_or_template",
+              "stock_or_clip_art",
+              "publisher_furniture",
+              "republished_with_attribution",
+              "corpus_filing_duplicate",
+              "undisclosed_reuse",
+              "none"
+            ],
+            "description": "`none` whenever the verdict is not `explained`. `undisclosed_reuse` is the one category that is not an innocuous explanation; it may only be used with `unexplained`."
+          },
+          "evidence_quote": {
+            "type": "string",
+            "description": "A contiguous verbatim span from ONE of the two papers supporting the category. Checked against both papers' text; a quote found in neither demotes the verdict to insufficient_evidence."
+          },
+          "quoted_from": {
+            "type": "string",
+            "description": "Which paper the quote was copied from: the exact paper id as given in the prompt."
+          },
+          "images_read": {
+            "type": "array",
+            "items": {"type": "string"},
+            "description": "The image paths you actually opened. A match cleared without opening its images is demoted: a match adjudicated unseen is not adjudicated."
+          },
+          "explanation": {
+            "type": "string",
+            "description": "One or two plain sentences a reader can check against the images and the quote."
+          }
+        }
+      }
+    }
+  }
+}

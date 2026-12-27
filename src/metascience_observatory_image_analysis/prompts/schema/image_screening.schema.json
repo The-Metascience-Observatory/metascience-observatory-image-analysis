@@ -1,0 +1,138 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "decision": {
+      "enum": [
+        "issue",
+        "innocuous",
+        "unresolved"
+      ]
+    },
+    "confidence": {
+      "enum": [
+        "low",
+        "medium",
+        "high"
+      ]
+    },
+    "category": {
+      "enum": [
+        "scientific_content",
+        "furniture",
+        "source_alias",
+        "caption_explained",
+        "unresolved"
+      ]
+    },
+    "explanation": {
+      "type": "string"
+    },
+    "matching_content": {
+      "type": "string"
+    },
+    "region_a": {
+      "type": "string"
+    },
+    "region_b": {
+      "type": "string"
+    },
+    "evidence_quote": {
+      "type": "string"
+    },
+    "independent_claim_quote": {
+      "type": "string"
+    },
+    "content_role": {
+      "enum": [
+        "experimental_result",
+        "procedure_illustration",
+        "furniture",
+        "unresolved"
+      ]
+    },
+    "panel_readings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "uid": {
+            "type": "string"
+          },
+          "placement_index": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "document_id": {
+            "type": "string"
+          },
+          "page": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "figure_raw": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "subfigure_raw": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "subfigure_normalized": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "status": {
+            "enum": [
+              "observed",
+              "ambiguous",
+              "unresolved"
+            ]
+          },
+          "attachment_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "context_text": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "uid",
+          "placement_index",
+          "document_id",
+          "page",
+          "figure_raw",
+          "subfigure_raw",
+          "subfigure_normalized",
+          "status",
+          "attachment_id",
+          "context_text"
+        ]
+      }
+    }
+  },
+  "required": [
+    "decision",
+    "confidence",
+    "category",
+    "explanation",
+    "matching_content",
+    "region_a",
+    "region_b",
+    "evidence_quote",
+    "independent_claim_quote",
+    "content_role"
+  ]
+}

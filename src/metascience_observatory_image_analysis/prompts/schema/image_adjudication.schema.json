@@ -1,0 +1,81 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "image adjudication",
+  "description": "Per-group verdicts on whether an innocuous explanation accounts for a fired image-duplication group. The adjudicator may only DOWNGRADE: nothing here can raise a severity, and every group stays quarantined regardless of verdict. Enforced in code (agent._apply_image_adjudication), not merely by this schema.",
+  "type": "object",
+  "required": ["schema_version", "verdicts"],
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {"const": "1.0"},
+    "paper_summary": {
+      "type": "string",
+      "description": "At most two sentences on what the set of groups amounts to for this paper."
+    },
+    "verdicts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["group_index", "verdict", "category", "explanation", "figures_reported"],
+        "additionalProperties": false,
+        "properties": {
+          "group_index": {
+            "type": "integer",
+            "description": "The index of the group as supplied in the prompt, 1-based."
+          },
+          "verdict": {
+            "enum": ["explained", "unexplained", "insufficient_evidence"],
+            "description": "explained = an ordinary reason accounts for the shared pixels; unexplained = the ordinary reasons do not fit and a human should look (NOT an accusation); insufficient_evidence = the images or text needed to judge could not be read."
+          },
+          "category": {
+            "enum": [
+              "shared_template_backdrop",
+              "same_condition_in_both_figures",
+              "same_field_different_channel",
+              "overview_and_detail",
+              "stated_representative_image",
+              "paired_design",
+              "publisher_furniture",
+              "chart_furniture",
+              "plot_template",
+              "producer_tiling",
+              "same_published_figure",
+              "none"
+            ],
+            "description": "Which innocuous explanation applies. `none` whenever the verdict is not `explained`."
+          },
+          "figures_reported": {
+            "type": "array",
+            "description": "One entry per figure involved in this group, filled BEFORE the measurements are read. `reports` is one clause naming the condition, specimen, treatment arm or timepoint that figure reports; `source` says where you read it. Checked in code: an explained group whose figures were not read is demoted to insufficient_evidence.",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["figure", "reports", "source"],
+              "properties": {
+                "figure": {"type": "string", "description": "Exactly as labelled in the prompt, e.g. \"Figure 2\"."},
+                "reports": {"type": "string", "description": "One clause. Empty only when source is none_found."},
+                "source": {
+                  "type": "string",
+                  "enum": ["caption", "in_text", "none_found"],
+                  "description": "caption = read from the figure's caption as printed with the group; in_text = from a sentence citing the figure; none_found = the prompt said NOT FOUND for this figure."
+                }
+              }
+            }
+          },
+          "evidence_quote": {
+            "type": "string",
+            "description": "A CONTIGUOUS VERBATIM span copied from the paper supporting the explanation. Machine-checked against the paper text; a span that cannot be located downgrades the verdict to insufficient_evidence. For the six text categories (same_condition_in_both_figures, same_field_different_channel, stated_representative_image, overview_and_detail, paired_design, shared_template_backdrop) it must come from the caption block, a citing sentence or the Methods printed with the group; a quote from elsewhere, or none, downgrades the verdict. Empty only for the pixel categories (chart_furniture, plot_template, publisher_furniture, producer_tiling)."
+          },
+          "images_read": {
+            "type": "array",
+            "items": {"type": "string"},
+            "description": "The image files actually opened while judging this group. A group adjudicated without opening anything is treated as insufficient_evidence."
+          },
+          "explanation": {
+            "type": "string",
+            "description": "One or two plain sentences naming the evidence. For `unexplained`, say what would settle it -- the question to put to the authors -- and do not imply misconduct."
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,132 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "image_track output",
+  "description": "Contract between the image_track child subprocess and the pipeline. The parent validates structurally (see agent._validate_image_track_output) and injects findings_rows only from a valid object; anything else is recorded as track_output_invalid with ZERO findings injected. Every row arrives QUARANTINED: severity is never accusatory at this boundary.",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "paper_id",
+    "status",
+    "findings_rows"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0"
+    },
+    "paper_id": {
+      "type": "string"
+    },
+    "status": {
+      "type": "object",
+      "required": [
+        "ran",
+        "refusal_subtype",
+        "wall_seconds"
+      ],
+      "properties": {
+        "ran": {
+          "type": "boolean",
+          "description": "True only when the harvest and at least the byte-identity tiers actually executed. False on every refusal -- and the report then keeps the blanket no-image-forensics note rather than the scope note."
+        },
+        "refusal_subtype": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "enum": [
+            null,
+            "engine_missing",
+            "pdf_unreadable",
+            "no_rasters",
+            "no_pdf",
+            "scanned_pages",
+            "all_panels_withheld"
+          ],
+          "description": "Distinct refusal states, per the house invariant: engine_missing (installation property) != pdf_unreadable (file property) != no_rasters (paper property, vector-only figures) != no_pdf (nothing to harvest). Two added 2026-08-19, because a paper whose every panel was WITHHELD returned ran=True with '0 duplicate groups across N harvested panels' -- the detector compared nothing and it read as examined-and-clean. MEASURED: 44 of the 486 papers in the last masliah sweep had n_eligible == 0. scanned_pages = the harvest found rasters but they are the pages themselves (full-page plates, horizontal strips, or 1-bit stencils) AND the PDF has no readable body text, so this is a scan and a raster panel detector cannot see its figures. all_panels_withheld = rasters were harvested and every one was screened out (publisher furniture, tiling, too small); the detail names which rule dominated. null when ran is True and nothing was refused. truncated_by_budget accompanies ran=True when the sweep announced partial coverage; it was listed here once and could not be emitted, because a refusal_subtype accompanies ran: false while a budget-truncated harvest RAN, on part of the paper. It is now the sibling boolean of that name."
+        },
+        "wall_seconds": {
+          "type": "number"
+        },
+        "engine_status": {
+          "type": "object"
+        },
+        "n_panels": {
+          "type": "integer"
+        },
+        "n_eligible": {
+          "type": "integer"
+        },
+        "tiers_run": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "tiers_not_run": {
+          "type": "array"
+        },
+        "detail": {
+          "type": "string"
+        },
+        "truncated_by_budget": {
+          "type": "boolean",
+          "description": "True when the per-document panel budget cut the harvest short, so every count in `result` UNDER-counts and the sweep is partial. The same fact `_stage_meta` records under this name for the paid stages. It used to exist only as a caveat string inside `result`, which the editorial stage never sees -- `findings_rows` are summary-only by contract -- so a half-harvested paper reached stage 2 looking exactly like a fully harvested one."
+        }
+      }
+    },
+    "result": {
+      "type": "object",
+      "description": "The full analyze_paper_images result (quarantined), for the run directory -- not for the editorial prompt, which gets only findings_rows (summary-only payload keeps paid stage-2 tokens flat)."
+    },
+    "findings_rows": {
+      "type": "array",
+      "description": "Rows shaped for findings.schema.json findings[]. The parent re-checks each: technique must be image_duplication and severity must be indeterminate or consistent (the quarantine leaves no other legal value at this boundary).",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "location",
+          "technique",
+          "consistent",
+          "severity",
+          "reproduction"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "location": {
+            "type": "string"
+          },
+          "technique": {
+            "const": "image_duplication"
+          },
+          "consistent": {
+            "type": "boolean"
+          },
+          "severity": {
+            "enum": [
+              "indeterminate",
+              "consistent"
+            ]
+          },
+          "reproduction": {
+            "type": "string"
+          },
+          "inputs": {
+            "type": "object"
+          },
+          "explanation": {
+            "type": "string"
+          },
+          "severity_before_quarantine": {
+            "type": "string"
+          },
+          "quarantine_reason": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  }
+}

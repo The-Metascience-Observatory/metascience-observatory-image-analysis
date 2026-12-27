@@ -1,0 +1,61 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "metascience-observatory-image-analysis"
+dynamic = ["version"]
+description = "Scientific image duplication analysis, AI screening, and auditable evidence"
+readme = "README.md"
+# 3.11: `code_identity` reads `co_qualname`, which 3.10 does not have.
+requires-python = ">=3.11"
+license = {text = "PolyForm-Noncommercial-1.0.0 with additional terms; see LICENSE"}
+# PyPI refuses any upload carrying this classifier: a guard against publishing.
+classifiers = ["Private :: Do Not Upload"]
+# Both distributions are pinned to the validated engine: Docling/RapidOCR
+# requires opencv-python, while headless installations use its sibling wheel.
+# OpenCV 5 changed the footer-mask positive control (verified 2026-09-11).
+dependencies = [
+  # The Forensic Metascience AI Toolkit: the general modules this package
+  # builds on (stage runtime and LLM backends, extraction, archive, history,
+  # findings) live there since 2026-10-16. Install it first, editable, from
+  # its checkout: pip install -e ../forensic-metascience-ai-toolkit
+  "forensic-metascience-ai-toolkit>=1.77",
+  "tqdm>=4.66", "threadpoolctl>=3.1", "psutil>=5.9",
+  "numpy>=1.24", "scipy>=1.11", "pillow>=10", "pymupdf>=1.24",
+  "opencv-python-headless==4.12.0.88", "opencv-python==4.12.0.88", "typer>=0.9", "rich>=13",
+  "requests>=2.31", "lxml>=4.9", "pdfplumber>=0.10", "docling==2.119.0",
+  # AI screening validates every model answer against its schema at runtime.
+  "jsonschema>=4",
+]
+
+[project.optional-dependencies]
+db = ["psycopg[binary]>=3.1"]
+ocr = ["pytesseract>=0.3"]
+text-localization = ["easyocr==1.7.2"]
+dev = ["pytest>=7", "pytest-asyncio>=0.21", "pytest-xdist>=3.5", "ruff>=0.1", "build>=1"]
+
+[project.scripts]
+metascience-observatory-image-analysis = "metascience_observatory_image_analysis.cli:app"
+
+[tool.hatch.version]
+path = "src/metascience_observatory_image_analysis/version.py"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/metascience_observatory_image_analysis"]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+[tool.ruff.lint]
+select = ["E9", "F"]
+[tool.ruff.lint.per-file-ignores]
+# channel_overlay.py probes `import cv2` for availability inside a try. The
+# file is in retain.FINGERPRINT_FILES, so a `# noqa` there would move every
+# detector stamp; the exemption lives here instead (2026-10-01).
+"src/metascience_observatory_image_analysis/image_forensics/channel_overlay.py" = ["F401"]
+"scripts/blot_berrio/sheet_rule.py" = ["F821"]
